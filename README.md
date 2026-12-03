@@ -1,4 +1,4 @@
-# dsh-superagent
+# dsh-yunling1-superagent
 
 SuperAgent 是 DeepSeek Harness（DSH）的一个插件 bundle：把一句话需求拆成有依赖关系的任务图，经人工审批后由多个子代理**并行**执行，过程与结果可审计、可恢复，页面上还能看到每个子代理的彩色光标。
 
@@ -33,14 +33,14 @@ SuperAgent 是 DeepSeek Harness（DSH）的一个插件 bundle：把一句话需
 2. 在 profile 的 `node_modules` 下建立 junction 指向本仓库的 `superagent-bundle`：
    ```powershell
    New-Item -ItemType Junction `
-     -Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-superagent" `
+     -Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-yunling1-superagent" `
      -Target "<repo>\superagent-bundle"
    ```
 3. 在 profile `package.json` 的 `dsh.profile.bundles` 末尾加入 `"dsh-superagent"`。
 4. 重启 DSH Desktop。
 5. 重启后让 agent 调 `superagent_doctor`，应显示“全绿”。
 
-> 也可以走图形界面：插件 → 已安装 → 添加插件 → 输入本仓库 `superagent-bundle` 的本地路径。注意 pnpm 的 injected 依赖会把源目录“搬进”`node_modules/dsh-superagent`（真实拷贝），安装后若源目录变空，用 `cp -a "<profile>/node_modules/dsh-superagent/." superagent-bundle/` 恢复；开发期改完源码需同步进 `node_modules/dsh-superagent` 再重启。
+> 也可以走图形界面：插件 → 已安装 → 添加插件 → 输入本仓库 `superagent-bundle` 的本地路径。注意 pnpm 的 injected 依赖会把源目录“搬进”`node_modules/dsh-yunling1-superagent`（真实拷贝），安装后若源目录变空，用 `cp -a "<profile>/node_modules/dsh-yunling1-superagent/." superagent-bundle/` 恢复；开发期改完源码需同步进 `node_modules/dsh-yunling1-superagent` 再重启。
 
 ## 使用
 

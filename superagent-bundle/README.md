@@ -1,4 +1,4 @@
-# dsh-superagent（SuperAgent 插件）
+# dsh-yunling1-superagent（SuperAgent 插件）
 
 给 DeepSeek Harness（DSH）补上一段"计划 → 人工审批 → 可派发子代理 → 可审计"的编排工作流：
 模型用工具提交**结构化计划**，host 端弹出 **plan-review 人工闸门**；批准后按 DAG 派发
@@ -18,7 +18,7 @@
 # 或让 agent 调：plugin_manager install_bundle target=file:superagent-bundle
 ```
 
-它会：把 `dsh-superagent` 写进 profile `package.json` 的 `dependencies`（`file:…` 规格）与
+它会：把 `dsh-yunling1-superagent` 写进 profile `package.json` 的 `dependencies`（`file:…` 规格）与
 `dsh.profile.bundles`、跑一次 `pnpm install`、立即生效。
 
 > **注意（实测踩坑）**：该 profile 的 pnpm 用 `injectedDeps` 方式安装本地依赖，会把

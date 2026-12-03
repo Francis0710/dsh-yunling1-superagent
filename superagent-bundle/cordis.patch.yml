@@ -6,4 +6,4 @@
 # root application scope resolves `ctx.tools` for the shared tool registry.
 - insert:
     - id: superagent
-      name: dsh-superagent
+      name: dsh-yunling1-superagent
