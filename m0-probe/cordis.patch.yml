@@ -1,0 +1,4 @@
+# M0 probe bundle patch — same shape as any DSH bundle: insert the plugin by package name.
+- insert:
+    - id: m0-probe
+      name: m0-probe

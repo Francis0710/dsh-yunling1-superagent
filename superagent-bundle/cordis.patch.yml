@@ -1,0 +1,9 @@
+# SuperAgent bundle patch layer.
+#
+# One row: the root-scope host plugin. It owns the `superagent` session
+# projection, the lead+worker tool surface and (in later milestones) the
+# dispatch/acceptance hosts. Tools are registered on this same row because the
+# root application scope resolves `ctx.tools` for the shared tool registry.
+- insert:
+    - id: superagent
+      name: superagent

@@ -1,0 +1,29 @@
+{
+  "name": "superagent",
+  "version": "0.1.0-dev.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "engines": {
+    "node": "^22.19 || >=24",
+    "dsh": ">=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.2"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0 || 4.2.0-alpha.1"
+  },
+  "description": "SuperAgent: plan-first, ledger-driven multi-agent orchestration for DeepSeek Harness",
+  "license": "MIT"
+}
