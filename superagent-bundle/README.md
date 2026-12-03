@@ -1,4 +1,4 @@
-# superagent
+# dsh-superagent（SuperAgent 插件）
 
 给 DeepSeek Harness（DSH）补上一段"计划 → 人工审批 → 可派发子代理 → 可审计"的编排工作流：
 模型用工具提交**结构化计划**，host 端弹出 **plan-review 人工闸门**；批准后按 DAG 派发
@@ -18,14 +18,14 @@
 # 或让 agent 调：plugin_manager install_bundle target=file:superagent-bundle
 ```
 
-它会：把 `superagent` 写进 profile `package.json` 的 `dependencies`（`file:…` 规格）与
+它会：把 `dsh-superagent` 写进 profile `package.json` 的 `dependencies`（`file:…` 规格）与
 `dsh.profile.bundles`、跑一次 `pnpm install`、立即生效。
 
 > **注意（实测踩坑）**：该 profile 的 pnpm 用 `injectedDeps` 方式安装本地依赖，会把
-> 源目录"注入"进 `node_modules/superagent`（真实拷贝，不是链接），**安装后源目录可能
+> 源目录"注入"进 `node_modules/dsh-superagent`（真实拷贝，不是链接），**安装后源目录可能
 > 变空**。安装完成后若发现 `superagent-bundle/` 为空，用
 > `cp -a "$USERPROFILE/.dsh/profiles/desktop/node_modules/superagent/." superagent-bundle/`
-> 恢复；开发期改完源码，把改动同步进 `node_modules/superagent` 再重启，不要重复
+> 恢复；开发期改完源码，把改动同步进 `node_modules/dsh-superagent` 再重启，不要重复
 > install_bundle。
 
 只往 `dsh.profile.bundles` 里加名字、不加依赖时：插件**能跑**，但 GUI「已安装」列表
@@ -145,7 +145,7 @@ node .probe/inspect-session.mjs      # 检查会话记录、中断调用、meta 
 
 1. GUI「插件 → 已安装」里关掉 superagent，或从 profile `package.json` 删
    `dependencies.superagent` 与 `dsh.profile.bundles` 里的 `superagent`；
-2. 删除 `node_modules/superagent`；
+2. 删除 `node_modules/dsh-superagent`；
 3. 重启 DSH。
 
 ---
