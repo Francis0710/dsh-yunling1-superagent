@@ -59,3 +59,19 @@
 - 批次内工具调用顺序执行，因此派发必须由宿主定时器完成——不要用"一次批量调用多个 dispatch"来追求并行。
 - 客户端改动需刷新页面生效，host 改动需重启生效（`hmr watching []` 为正常现象）；重复 `install_bundle` 会把源目录注入进 `node_modules`，开发期请手工同步。
 - reviewer 跨模型路由、三平台 CI 未实现（见 DESIGN 附录 D.6/D.7）。
+## v0.9 增量（用户反馈驱动，2026-12-03 晚）
+
+| 反馈 | 落地 | 验证 |
+|---|---|---|
+| 光标原地漂浮"很怪异"，应"操作什么光标移动到哪" | 光标目标由活动决定：思考/调工具→对话区锚点（以输入框位置推算工具卡片区域）；写出文件→面板文件行；结束→淡出前滑向产出。目标变化才滑行（900 ms），稳定时不位移 | 用户目视；页面无漂浮动画 |
+| 右侧面板挡界面 | 标题栏拖动（clamp 视口、localStorage 记忆）、`–` 收起为 `SA · N` 胶囊、点胶囊展开；光标层保持 `pointer-events:none` | 拖动/收起/刷新后位置保持 |
+| 处理代码问题时不要显示光标，处理电脑操作时再出现 | 双信号：①任务标题/计划文本命中电脑操作关键词（电脑操作/桌面/屏幕/截图/鼠标/键盘/点击/浏览器/窗口/Office/Excel/Word/PPT/PDF/渲染/导出/打印）；②GUI 工具名（computer/screenshot/click/browser/office_render 等）且状态为 tool。纯读写/命令/派发类不渲染光标，面板不受影响 | `test/smoke-presence-filter.mjs` 7 分支全过；m9/m10 代码类任务无光标、m11 电脑操作类任务出现光标 |
+
+**诚实边界**：显隐是名称启发式，不读用户意图；真正的桌面控制工具应由工具声明类别。光标仍是 DOM 层模拟，不是系统鼠标。
+
+## 仓库就绪状态（本地，未推送）
+
+- `git init` + 两次提交；工作区干净；**未添加 remote、未 push**（用户 22:25 明确"暂时先不上传"，后续以实机验收为前提确认）。
+- 已具备：`LICENSE`（MIT）、`.gitignore`（node_modules/.superagent/.probe/*.log/e2e/）、根 `README.md`（安装/一键用法/工具表/结构/边界）、`test/` 六个冒烟 + 光标过滤器测试、`docs/M7-ACCEPTANCE.md`、`docs/M8-ACCEPTANCE.md`。
+- 已脱敏：DESIGN.md / M0-VERIFY.md / bundle README 中本机绝对路径已替换为 `<repo>` / `%USERPROFILE%` / `<workspace>`。
+- 未做：三平台 CI、npm 发布（包名 `superagent` 与 npm 同名库冲突，发布需改名或加 scope）、`/superagent` 命令的 GUI 人工实测。

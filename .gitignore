@@ -5,3 +5,6 @@ debug.log
 *.log
 e2e/
 .DS_Store
+docs/m9-*.md
+docs/m10-*.md
+docs/m11-*.md
