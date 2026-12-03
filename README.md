@@ -1,85 +1,73 @@
-# SuperAgent for DeepSeek Harness
+# dsh-superagent
 
-在 DSH 里把**一个需求**变成**一份可审批的任务 DAG**，批准后由多个子代理**并行执行、互不撞文件**，过程在页面上**看得见**（彩色光标 + 产物面板），结果**可重放、可恢复**。
+SuperAgent 是 DeepSeek Harness（DSH）的一个插件 bundle：把一句话需求拆成有依赖关系的任务图，经人工审批后由多个子代理**并行**执行，过程与结果可审计、可恢复，页面上还能看到每个子代理的彩色光标。
 
-> 状态：M1–M8 已在本机实机验收（Windows x64 · DSH Desktop 0.2.2-rc.5）；mac/Linux 与 CI 未验证。设计稿见 [DESIGN.md](DESIGN.md)，验收记录见 [docs/M8-ACCEPTANCE.md](docs/M8-ACCEPTANCE.md)。
+> 当前版本 `0.1.0-dev.0`，在本机 Windows x64 · DSH `0.2.2-rc.5` 上完成 M0–M8 全链路实机验收。
 
-## 它解决什么
+## 能力
 
-直接让模型"同时开几个子代理干活"有三个实际坑：
+- **计划审批**：`superagent_plan_submit` / `superagent_run` 生成计划 → 弹出 plan-review 审批卡 → 批准后才执行。
+- **并行派发**：非阻塞派发，多个子代理同时跑；宿主每 3 秒自动把依赖已满足的任务交给空闲轮次。
+- **账本与恢复**：权威态在 `tool/result.meta`（durable），`sessionProjections` 重放重建，`.superagent/ledger-<rootId>.json` 兜底；父进程被杀后自动补 interrupted 结果。
+- **可见性**：`shell.overlay` 全屏层，每个**电脑操作类**子代理一个彩色光标，跟随对话区/文件位置；右下角面板可拖动、可收起，列出在跑子代理与最近产出文件。
+- **使用入口**：插件向系统提示注入使用指引；`/superagent <需求>` 命令与 `superagent_run` 走同一条链路。
+- **自检**：`superagent_doctor` 11 项检查（插件/运行时/服务/写权限/presence 路由等）。
 
-1. **并行是假的**——DSH 批次内工具调用顺序执行，一个 `dispatch` 内部 `await` 结果就会串行；
-2. **写域会撞**——多个子代理同时改同一批文件，冲突只能靠人收场；
-3. **过程不可见**——子代理在后台写文件，用户不知道谁在做什么、产出了什么。
-
-SuperAgent 的答案：编排态**从日志投影折出**（不 fork DSH core），派发**非阻塞**、由宿主定时器**自动推进依赖**，写入范围在计划阶段就锁定，页面用 DOM 光标与文件面板展示"谁在哪"。
-
-## 快速开始（3 分钟）
-
-```bash
-# 1. 把插件目录挂进 DSH profile（或 GUI：插件 → 已安装 → 添加插件，选本地路径）
-#    Windows:
-mklink /J "%USERPROFILE%\.dsh\profiles\desktop\node_modules\superagent" "<repo>\superagent-bundle"
-#    macOS / Linux:
-ln -s "<repo>/superagent-bundle" "$HOME/.dsh/profiles/desktop/node_modules/superagent"
-
-# 2. 在 profile 的 package.json 里把 "superagent" 加入 dsh.profile.bundles（或在 GUI 插件页启用）
-
-# 3. 重启 DSH Desktop
-```
-
-然后直接对 lead 说一句需求即可：
-
-> 把 README 补一段安装说明、再给 test/ 加一个冒烟脚本，两件事并行做。
-
-插件会注入使用指引，lead 调 `superagent_run` 自动草拟计划 → 弹出**计划审批卡** → 批准后自动并行派发。也可以显式使用：
+## 工具
 
 | 工具 | 作用 |
-|---|---|
-| `superagent_run` | 一句话需求 → 草拟计划 → 审批闸门 → 并行派发（推荐入口） |
-| `superagent_plan_submit` | 已有明确任务清单时直接提交计划（DAG 校验 + 审批） |
-| `superagent_dispatch_task` | 手工派发单个任务（立即返回，后台执行） |
-| `superagent_task_list` / `_get` / `_create` / `_update` | 任务台账（claim/complete/block/unblock/release/fail） |
-| `superagent_ledger_view` | 只读查看编排态（阶段、计划版本、任务、闸门） |
-| `superagent_doctor` | 环境体检（11 项，含运行时版本、服务、路由、账本目录） |
-| `superagent_selfcheck` | presence 通道自检（当前会话/子代理数） |
+| --- | --- |
+| `superagent_run` | 一句话需求：草稿计划 → 审批 → 自动派发（E2E 入口） |
+| `superagent_plan_submit` | 提交明确任务清单 `{summary,tasks[]}`（DAG 校验 → 审批 → 账本） |
+| `superagent_dispatch_task` | 立即派发一个就绪任务（非阻塞，后台落账） |
+| `superagent_task_create` | 执行期追加任务 |
+| `superagent_task_list` / `superagent_task_get` | 列表 / 详情 |
+| `superagent_task_update` | `claim / complete / block / unblock / release / fail` |
+| `superagent_ledger_view` | 账本：阶段 / 计划版本 / 任务 / 闸门 / 中断标记 |
+| `superagent_selfcheck` | 诊断：presence 数据源、会话数、子代理数 |
+| `superagent_doctor` | 环境与能力体检 |
 
-## 页面上的三个可见物
+## 安装
 
-- **彩色光标**：每个运行中的子代理一个颜色，光标跟随工作位置——思考/调工具时停在对话区，写出文件后滑到面板里的文件行，结束后淡出。
-- **状态面板**：右下角，可拖动（标题栏）、可收起成 `SA · N` 胶囊；列出在跑子代理的状态/动作/耗时与「最近产出」文件。
-- **产物卡片**：写入的文件由子代理的 `structured_output.files` 落账，面板逐行显示。
+1. 确保 DSH Desktop 已安装且可用（本插件只测过 Windows x64）。
+2. 在 profile 的 `node_modules` 下建立 junction 指向本仓库的 `superagent-bundle`：
+   ```powershell
+   New-Item -ItemType Junction `
+     -Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-superagent" `
+     -Target "<repo>\superagent-bundle"
+   ```
+3. 在 profile `package.json` 的 `dsh.profile.bundles` 末尾加入 `"dsh-superagent"`。
+4. 重启 DSH Desktop。
+5. 重启后让 agent 调 `superagent_doctor`，应显示“全绿”。
 
-## 仓库结构
+> 也可以走图形界面：插件 → 已安装 → 添加插件 → 输入本仓库 `superagent-bundle` 的本地路径。注意 pnpm 的 injected 依赖会把源目录“搬进”`node_modules/dsh-superagent`（真实拷贝），安装后若源目录变空，用 `cp -a "<profile>/node_modules/dsh-superagent/." superagent-bundle/` 恢复；开发期改完源码需同步进 `node_modules/dsh-superagent` 再重启。
 
+## 使用
+
+- 直接说需求，模型会判断是否适合拆分；适合时自动走 `superagent_run`。
+- 也可以显式输入 `/superagent 把这件事拆成两个独立子任务并行做`。
+- 已有明确清单时直接提交 `superagent_plan_submit`。
+- 批准后自动派发；随时 `superagent_ledger_view` 看进度。
+- 页面右侧（或右下角可拖动面板）看彩色光标与最近产出；光标只在电脑操作类任务出现，代码类任务不显示。
+
+## 验证
+
+```powershell
+node test/smoke-m2.mjs      # 账本/投影/校验
+node test/smoke-m4.mjs      # 写域/依赖守卫
+node test/smoke-m5.mjs      # presence 快照
+node test/smoke-m6.mjs      # 升级重放
+node test/smoke-m8.mjs      # 自动派发/并行/落账
+node test/smoke-m8b.mjs     # 计划草稿解析
+node test/smoke-presence-filter.mjs  # 光标显隐规则
 ```
-superagent-bundle/        插件本体（host + web 两半，零构建）
-  src/                    index / projection / ledger / schema / gate / store / tools / dispatch / planner / presence / doctor
-  lib/client.js           手写 ModuleLoader bundle（光标层 + 面板）
-  cordis.patch.yml        插件 bundle 补丁
-DESIGN.md                 设计与审查稿（含 M1–M8 实测记录）
-M0-VERIFY.md              M0 五项实机验证清单（可复跑）
-docs/                     M7 / M8 验收记录
-test/                     账本、投影、presence、派发、规划器的离线冒烟
-m0-probe/                 M0 探针源码（历史）
-.probe/                   开发期脚本（不进 git）
-```
-
-## 重放与恢复语义
-
-- **权威记录**：每次工具调用把计划/闸门/任务变更写进 `tool/result.meta.superagent`（durable，随会话日志回放）。
-- **投影**：`sessionProjections` 以 `STATE_VERSION=2` 折出账本，重启自动重放。
-- **快照兜底**：`.superagent/ledger-<rootSessionId>.json`（原子写），投影不可用时回退。
-- **闸门**：plan-review 卡批准→Executing；拒绝→Planning；超时/未答→PlanReady（并在 meta 里显式记录 `pending`）。
-- **崩溃**：DSH 会给中断的调用补 `interrupted-tool-result-*`（`isError`、无 meta），本插件据此把"未知结果"标为 blocked，不重试猜测。
 
 ## 已知边界
 
-- 页面光标是 DOM 光标，不是系统鼠标；位置按活动目标区域计算，不伪造真实操作路径。
-- 子会话结束后光标约 8 秒淡出；点击跳转子会话、产出文件点击预览未做。
-- reviewer 跨模型路由、三平台 CI、workspace lock 未实现；`engines.dsh` 针对 0.2.2-rc 线。
-- 客户端改动刷新页面生效，host 改动重启生效（`hmr watching []` 为正常）。
-- 开发期不要反复用 `plugin_manager install_bundle` 指向本仓库：pnpm 的 injected 模式会把目录"移"进 `node_modules`（见 docs/M8-ACCEPTANCE.md）。
+- 只在 Windows x64 + DSH `0.2.2-rc.5` 实测；未跑三平台 CI。
+- 未实现 workspace 级写锁、reviewer 跨模型路由、npm 发布（包名与 npm 上同名库冲突，仅 GitHub 分发）。
+- 光标基于子代理状态/动作的启发式定位，不是屏幕级真实鼠标。
+- `.probe/`、`.superagent/`、`docs/` 下演示产物是本地验证痕迹，已加入 `.gitignore`。
 
 ## 许可
 
