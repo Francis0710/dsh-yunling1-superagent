@@ -150,6 +150,29 @@ window.__ModuleLoader__.load({
       return chatAnchor()
     }
 
+    /* Cursors are for *computer operations* only. Code/file work (read, write,
+       edit, bash, subagent…) must stay quiet so the page is not cluttered. We
+       recognise desktop/GUI tools by name; the action text already carries the
+       tool name before " · ". */
+    var COMPUTER_RE = /(computer|screen|screenshot|screencap|capture|desktop|gui|window|mouse|click|keyboard|keypress|type_text|browser|playwright|puppeteer|selenium|office_render|office_convert)/i
+
+    /* A task that the user described as a computer operation (screenshot,
+       desktop, browser, Office document…) also qualifies, so the cursors show
+       up for the whole task instead of only while a GUI tool is in flight. */
+    var COMPUTER_TASK_RE = /(电脑操作|操作电脑|桌面|屏幕|截图|鼠标|键盘|点击|双击|拖拽|浏览器|网页|窗口|Office|Excel|Word|PPT|PowerPoint|PDF|渲染|导出|打印)/i
+
+    function toolNameOf(child) {
+      var action = child.action || ''
+      var cut = action.indexOf(' \u00b7 ')
+      return cut >= 0 ? action.slice(0, cut) : action
+    }
+
+    function isComputerChild(child) {
+      if (child === null || child === undefined) return false
+      if (COMPUTER_TASK_RE.test(child.taskTitle || '') || COMPUTER_TASK_RE.test(child.title || '')) return true
+      return child.status === 'tool' && COMPUTER_RE.test(toolNameOf(child))
+    }
+
     /* Activity target: a file path inside the action text wins; otherwise the
        cursor parks over the conversation area. */
     var PATH_RE = / · (.+)$/
@@ -181,6 +204,7 @@ window.__ModuleLoader__.load({
         name: child.name,
         colorIndex: child.colorIndex || 0,
         coords: prev ? prev.coords : null,
+        computer: isComputerChild(child),
       }
       if (prev === undefined) MEM[child.sessionId].fresh = true
       return MEM[child.sessionId]
@@ -201,10 +225,13 @@ window.__ModuleLoader__.load({
 
       var liveIds = Object.create(null)
       var entries = []
-      children.forEach(function (child, index) {
+      var index = 0
+      children.forEach(function (child) {
         var mem = remember(child, now)
         liveIds[child.sessionId] = true
+        if (!isComputerChild(child)) return
         entries.push({ sessionId: child.sessionId, child: child, mem: mem, index: index, ghost: false })
+        index += 1
       })
 
       /* Ghosts: children that just went away — point at their output file. */
@@ -212,12 +239,13 @@ window.__ModuleLoader__.load({
       for (var id in MEM) {
         if (liveIds[id]) continue
         var mem = MEM[id]
-        var entry = null
+        if (mem.computer !== true) continue
+        var recentEntry = null
         recent.forEach(function (item) {
-          if (item.taskId !== null && item.taskId === mem.taskId) entry = item
+          if (item.taskId !== null && item.taskId === mem.taskId) recentEntry = item
         })
-        if (entry !== null && entry.files && entry.files.length > 0) {
-          MEM[id].ghostFile = entry.files[0]
+        if (recentEntry !== null && recentEntry.files && recentEntry.files.length > 0) {
+          MEM[id].ghostFile = recentEntry.files[0]
         }
         ghosts.push({ sessionId: id, mem: mem, ghost: true })
       }

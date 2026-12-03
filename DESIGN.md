@@ -1679,3 +1679,10 @@ triage: { simpleTaskThreshold: 2 }
 - 落地：光标目标由活动决定——思考/调工具→对话区锚点（以输入框 `textarea` 位置推算工具卡片区域）；写出文件→面板文件行（`data-sa-file` 锚点，面板未出现时回退对话区）；子代理结束→淡出前滑向产出文件。同一目标稳定时不位移，目标变化才滑行（900 ms）。
 - 面板：标题栏拖动（pointer events，clamp 到视口，localStorage 记忆位置）、`–` 收起为胶囊、点胶囊展开；光标层保持 `pointer-events:none` 不拦截交互。
 - 诚实边界：锚点是"区域级"而非逐卡片定位（客户端无法稳定选中聊天流里的具体工具卡）；不是系统鼠标指针。
+
+
+### D.9 v0.9.1：光标按任务类型显隐（2026-12-03 晚）
+
+- 用户要求：处理代码问题时不要出现光标，用户说“处理电脑操作”时再出现。
+- 落地（客户端判定，无需重启）：两路信号——①任务标题/计划文本匹配 `COMPUTER_TASK_RE`（电脑操作/桌面/屏幕/截图/鼠标/键盘/点击/双击/拖拽/浏览器/网页/窗口/Office/Excel/Word/PPT/PDF/渲染/导出/打印），整个任务期间显示光标；②动作文本里的工具名匹配 `COMPUTER_RE`（computer / screen / screenshot / capture / desktop / gui / window / mouse / click / keyboard / type_text / browser / playwright / puppeteer / selenium / office_render / office_convert）且状态为 tool 时显示光标。纯读写/命令/派发类任务不渲染。面板始终显示全部子代理状态。
+- 诚实边界：这是名称启发式，不是“用户意图”识别；若将来接入真正的桌面控制工具，应把类别写在工具定义里，而不是靠正则匹配。
