@@ -36,7 +36,7 @@ SuperAgent 是 DeepSeek Harness（DSH）的一个插件 bundle：把一句话需
      -Path "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-yunling1-superagent" `
      -Target "<repo>\superagent-bundle"
    ```
-3. 在 profile `package.json` 的 `dsh.profile.bundles` 末尾加入 `"dsh-superagent"`。
+3. 在 profile `package.json` 的 `dsh.profile.bundles` 末尾加入 `"dsh-yunling1-superagent"`。
 4. 重启 DSH Desktop。
 5. 重启后让 agent 调 `superagent_doctor`，应显示“全绿”。
 
